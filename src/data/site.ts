@@ -4,7 +4,7 @@ export const site = {
   url: 'https://incordaturapistoia.it',
   title: 'Incordatura racchette da tennis a Pistoia',
   description:
-    'Incordatura racchette da tennis a Pistoia, Prato e Valdinievole. Manodopera 5 €, tutto compreso da 15 €, riconsegna in 48 ore. Scrivimi su WhatsApp.',
+    'Incordatura racchette da tennis a Pistoia, Prato e Valdinievole. Manodopera 5 €, tutto compreso 15 €, riconsegna in 48 ore. Scrivimi su WhatsApp.',
   // TODO: confermare il nome da mostrare sul sito.
   ownerName: 'Simone',
   city: 'Pistoia',
@@ -32,13 +32,13 @@ export const prices = [
   },
   {
     name: 'Tutto compreso',
-    price: 'da 15 €',
+    price: '15 €',
     detail: 'Corda scelta da me in base al tuo gioco, manodopera inclusa.',
     highlight: true,
   },
   {
     name: 'Corda specifica',
-    price: 'su richiesta',
+    price: 'Su richiesta',
     detail: 'Vuoi una corda particolare? Scrivimi e ti dico costo e tempi.',
   },
 ];
@@ -46,7 +46,7 @@ export const prices = [
 export const express = {
   standard: '48 ore',
   fast: '24 ore',
-  surcharge: '+7 €',
+  surcharge: '2 €',
 };
 
 export const areas = [
@@ -64,7 +64,7 @@ export const faqs = [
   },
   {
     q: 'Quanto tempo ci vuole?',
-    a: 'Di solito riconsegno entro 48 ore. Se hai fretta, la riconsegna in 24 ore costa 7 € in più.',
+    a: 'Di solito riconsegno entro 48 ore. Se hai fretta, la riconsegna in 24 ore costa solo 2 € in più.',
   },
   {
     q: 'Vengo da Prato, Montecatini o Firenze: va bene lo stesso?',
