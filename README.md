@@ -1,43 +1,65 @@
-# Astro Starter Kit: Minimal
+# stringing-site
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Sito di [incordaturapistoia.it](https://incordaturapistoia.it): landing page per un piccolo servizio di **incordatura racchette da tennis a Pistoia**, con clienti anche da Prato, Montecatini Terme, Valdinievole e Firenze nord.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchetta Pistoia", "incordare racchetta tennis Prato"…) e portare i visitatori a scrivere su WhatsApp.
 
-## 🚀 Project Structure
+## Cosa c'è nella pagina
 
-Inside of your Astro project, you'll see the following folders and files:
+- **Hero** con i dati principali: prezzi e tempi di riconsegna
+- **Prezzi**: solo manodopera, tutto compreso, corda specifica su richiesta, più il box della riconsegna (48 ore, oppure 24 ore con sovrapprezzo)
+- **Come funziona**, in tre passi
+- **Zona servita**: consegna e ritiro sempre a Pistoia
+- **Domande frequenti** (accordion)
+- **CTA finale** verso WhatsApp
+
+## Stack
+
+- [Astro](https://astro.build), pagina statica e nessun JavaScript lato client
+- CSS scritto a mano, stile minimal, senza framework
+- `@astrojs/sitemap` per la sitemap e `robots.txt`
+- Dati strutturati schema.org (`LocalBusiness` + `FAQPage`) per la SEO locale
+- Hosting previsto: Cloudflare Pages (piano gratuito)
+
+## Struttura
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+├── data/site.ts             # prezzi, zone, FAQ, testi principali e link WhatsApp
+├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
+├── layouts/Base.astro       # <head>, meta SEO, stili globali
+└── pages/index.astro        # la landing page
+public/                      # favicon, robots.txt
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Prezzi, zone e FAQ si cambiano in **`src/data/site.ts`**: la pagina, i dati strutturati e la meta description si aggiornano da soli.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Sviluppo
 
-Any static assets, like images, can be placed in the `public/` directory.
+Richiede Node.js 22 o superiore.
 
-## 🧞 Commands
+```sh
+npm install
+cp .env.example .env.local   # poi inserisci il numero WhatsApp
+npm run dev                  # http://localhost:4321
+npm run build                # genera il sito statico in ./dist
+npm run preview              # prova la build in locale
+```
 
-All commands are run from the root of the project, from a terminal:
+### Variabili d'ambiente
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+| Variabile | Descrizione |
+| :-- | :-- |
+| `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale senza `+` né spazi (es. `393331234567`). Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
 
-## 👀 Want to learn more?
+`.env.local` non viene caricato su git. Per il deploy la variabile va impostata nelle impostazioni del progetto su Cloudflare Pages.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## Roadmap
+
+- [ ] Deploy su Cloudflare Pages e collegamento del dominio `incordaturapistoia.it`
+- [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico)
+- [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
+- [ ] Modulo di contatto via email come alternativa a WhatsApp
+- [ ] Foto e favicon dedicati
+- [ ] Misurazione dei contatti (clic sul pulsante WhatsApp)
+- [ ] Test con Google Ads Search (budget ridotto, raggio limitato attorno a Pistoia)
