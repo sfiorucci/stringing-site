@@ -8,6 +8,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 
 - **Hero** con i dati principali: prezzi e tempi di riconsegna
 - **Prezzi**: solo manodopera, tutto compreso, corda specifica su richiesta, più il box della riconsegna (48 ore, oppure 24 ore con sovrapprezzo)
+- **Corde disponibili**: il listino letto dal database dell'app rackets-db, raggruppato per marca
 - **Come funziona**, in tre passi
 - **Zona servita**: consegna e ritiro sempre a Pistoia
 - **Domande frequenti** (accordion)
@@ -20,6 +21,8 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 - `@astrojs/sitemap` per la sitemap e `robots.txt`
 - Dati strutturati schema.org (`LocalBusiness` + `FAQPage`) per la SEO locale
 - Hosting: Cloudflare Workers con static assets (piano gratuito), configurato in `wrangler.jsonc`
+- Listino corde: letto al momento della build da Neon (Postgres) con `@neondatabase/serverless`, in sola lettura
+- Test: [Vitest](https://vitest.dev) sulla logica del listino
 - Misurazione: endpoint `/api/event` sullo stesso Worker e database Cloudflare D1 (vedi sotto)
 
 ## Struttura
@@ -27,6 +30,8 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 ```text
 src/
 ├── data/site.ts             # prezzi, zone, FAQ, testi principali e link WhatsApp
+├── data/strings.ts          # carica il listino corde da Neon (build)
+├── lib/strings.ts           # logica del listino: filtri, duplicati, ordinamento (+ strings.test.ts)
 ├── assets/avatar.jpg        # foto profilo (ottimizzata in WebP da astro:assets)
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
@@ -51,6 +56,7 @@ npm run dev                  # http://localhost:4321
 npm run build                # genera il sito statico in ./dist
 npm run preview              # prova la build in locale
 npm run check                # controllo tipi ed errori (astro check)
+npm test                     # test unitari (Vitest)
 npm run deploy               # build + pubblicazione su Cloudflare (serve `npx wrangler login`)
 npm run icons                # rigenera favicon.ico e apple-touch-icon.png dopo aver modificato public/favicon.svg
 npm run stats                # visite e clic su WhatsApp degli ultimi 30 giorni (--local per i dati di wrangler dev)
@@ -58,12 +64,13 @@ npm run stats                # visite e clic su WhatsApp degli ultimi 30 giorni 
 
 ### Controlli automatici
 
-A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/ci.yml`) esegue `npm ci`, `npm run check` e `npm run build`. Se uno dei passaggi fallisce, la modifica va corretta prima del deploy.
+A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/ci.yml`) esegue `npm ci`, `npm run check`, `npm test` e `npm run build`. Ogni notte alle 03:00 UTC il workflow riparte da solo per ripubblicare il sito con il listino corde aggiornato. Se uno dei passaggi fallisce, la modifica va corretta prima del deploy.
 
 ### Variabili d'ambiente
 
 | Variabile | Descrizione |
 | :-- | :-- |
+| `NEON_STRINGS_URL` | Connessione in sola lettura al database Neon dell'app rackets-db (utente `site_reader`, vedi *Listino corde*). Se manca, la sezione "Corde disponibili" non viene mostrata. |
 | `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale (es. `393331234567`); `+`, spazi e trattini vengono rimossi in automatico. Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
 
 `.env.local` non viene caricato su git. Il numero viene inserito nella pagina **al momento della build**: con `npm run deploy` da locale viene letto da `.env.local`.
@@ -81,9 +88,29 @@ Configurazione richiesta su GitHub (Settings → Secrets and variables → Actio
 | :-- | :-- | :-- |
 | `CLOUDFLARE_API_TOKEN` | secret | Token API Cloudflare (modello *Edit Cloudflare Workers*) |
 | `PUBLIC_WHATSAPP_NUMBER` | secret | Numero WhatsApp, come in `.env.local` |
+| `NEON_STRINGS_URL` | secret | Connessione in sola lettura a Neon, come in `.env.local` |
 | `CLOUDFLARE_ACCOUNT_ID` | variable | ID dell'account Cloudflare |
 
-Se manca uno dei tre, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
+Se ne manca uno, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
+
+### Listino corde
+
+Le corde vengono dalla tabella `StringReel` del database Neon dell'app rackets-db (gestito tramite l'integrazione Vercel; la console si apre da Vercel → *Storage* → *Open in Neon*). Il sito le legge **solo al momento della build**: la pagina resta statica e il listino è indicizzabile.
+
+- Sono pubblici solo marca, corda e calibro.
+- Sono esclusi i set da 12 m già usati (`size` con "12 m" e `jobsStrung` ≥ 1).
+- I duplicati vengono uniti; marche, corde e calibri sono in ordine alfabetico o numerico.
+- Se il database non risponde, la build fallisce e resta online la versione precedente.
+
+L'accesso usa un utente dedicato, `site_reader`, che può leggere **solo queste colonne** di `StringReel` e nient'altro. Creato una volta dalla console Neon (SQL Editor, branch di produzione):
+
+```sql
+CREATE ROLE site_reader WITH LOGIN PASSWORD '<password generata>';
+GRANT USAGE ON SCHEMA public TO site_reader;
+GRANT SELECT (brand, string, gauge, size, "jobsStrung") ON "StringReel" TO site_reader;
+```
+
+Non crea tabelle né viste, quindi non interferisce con le migrazioni Prisma dell'app. Se l'app rinomina una di queste colonne, la build del sito fallisce finché la query in `src/data/strings.ts` e i permessi non vengono aggiornati.
 
 ### Misurazione di visite e clic
 
@@ -114,7 +141,7 @@ Per ogni evento si salvano solo data e ora, la provenienza (`utm_source`, `googl
 - [x] Deploy automatico a ogni push su `main`
 - [x] Google Search Console: dominio verificato (record TXT su Cloudflare), sitemap inviata
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico): creata, in attesa di verifica
-- [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
+- [x] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento della build
 - [ ] Modulo di contatto via email come alternativa a WhatsApp
 - [x] Foto profilo nell'hero
 - [x] Logo e favicon (monogramma "i" con punto a pallina)

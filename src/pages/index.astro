@@ -4,8 +4,10 @@ import InfoBox from '../components/InfoBox.astro';
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.jpg';
 import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
+import { loadStrings } from '../data/strings';
 
 const wa = whatsappLink();
+const strings = await loadStrings();
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -98,6 +100,32 @@ const jsonLd = {
         />
       </div>
     </section>
+
+    {strings.length > 0 && (
+      <section id="corde">
+        <div class="wrap">
+          <h2>Corde disponibili</h2>
+          <p class="muted section-lead">
+            Le corde che ho in questo momento. Ne vuoi una in particolare? Scrivimi e ti dico il prezzo.
+          </p>
+          <div class="brands">
+            {strings.map((b) => (
+              <article class="brand">
+                <h3>{b.brand}</h3>
+                <ul>
+                  {b.strings.map((s) => (
+                    <li>
+                      <span>{s.name}</span>
+                      {s.gauges.length > 0 && <span class="gauges">{s.gauges.join(' · ')}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
 
     <section id="come-funziona">
       <div class="wrap">
@@ -256,6 +284,25 @@ const jsonLd = {
   }
   .card.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .price { font-size: 2rem; font-weight: 700; margin: 0.3em 0 0.5em; }
+
+  /* Corde disponibili */
+  .section-lead { margin: -1.2rem 0 2.2rem; max-width: 40rem; }
+  .brands {
+    display: grid; gap: 1.25rem; align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .brand {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1.4rem 1.5rem 0.9rem;
+  }
+  .brand h3 { margin-bottom: 0.6rem; }
+  .brand ul { list-style: none; padding: 0; margin: 0; }
+  .brand li {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    padding: 0.55rem 0; border-top: 1px solid var(--line);
+  }
+  .brand li:first-child { border-top: 0; }
+  .gauges { flex: none; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 
   .steps {
     list-style: none; padding: 0; margin: 0; counter-reset: s;
