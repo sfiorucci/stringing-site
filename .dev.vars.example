@@ -1,0 +1,4 @@
+# Secret del Worker per `wrangler dev` (copia in .dev.vars, che non va su git).
+# Chiave di test Turnstile: accetta sempre. In produzione si usa `wrangler secret put`.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+CONTACT_TO=tuo-indirizzo@example.com

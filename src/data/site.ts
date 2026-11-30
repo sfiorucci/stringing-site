@@ -14,6 +14,11 @@ export const site = {
 // Spazi, "+" e trattini vengono rimossi: wa.me vuole solo cifre. Non compare nel testo della pagina.
 export const whatsappNumber: string = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
 
+// Chiave pubblica di Cloudflare Turnstile (anti-bot del modulo di contatto), in .env.local e
+// come variabile su GitHub. Senza, si usa la chiave di test che accetta sempre (va bene in locale).
+export const turnstileSiteKey: string =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+
 export const whatsappMessage =
   'Ciao! Vorrei incordare una racchetta da tennis. ';
 

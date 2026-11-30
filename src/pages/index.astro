@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import InfoBox from '../components/InfoBox.astro';
 import StringsList from '../components/StringsList.astro';
+import ContactForm from '../components/ContactForm.astro';
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.jpg';
 import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
@@ -178,6 +179,7 @@ const jsonLd = {
         <a class="btn" href={wa} target="_blank" rel="noopener" data-cta="footer">
           Scrivimi su WhatsApp
         </a>
+        <ContactForm />
       </div>
     </section>
   </main>
@@ -215,6 +217,8 @@ const jsonLd = {
       navigator.sendBeacon('/api/event', JSON.stringify({ ...data, source }));
 
     send({ type: 'view' });
+    // Altri componenti (es. il modulo di contatto) segnalano conversioni con un evento "track".
+    document.addEventListener('track', (e) => send((e as CustomEvent<Record<string, string>>).detail));
     document.querySelectorAll<HTMLAnchorElement>('a[data-cta]').forEach((a) =>
       a.addEventListener('click', () => send({ type: 'click', cta: a.dataset.cta ?? '' })),
     );

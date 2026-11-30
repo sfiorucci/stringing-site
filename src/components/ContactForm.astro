@@ -1,0 +1,218 @@
+---
+// Modulo di contatto via email, alternativa a WhatsApp. Chiuso di default: si apre con
+// "Preferisci l'email?". Invia a /api/contact (worker/index.js), che verifica Turnstile
+// e mi inoltra il messaggio con Cloudflare Email Routing.
+import { turnstileSiteKey } from '../data/site';
+---
+
+<details class="contact" data-contact data-sitekey={turnstileSiteKey}>
+  <summary>Preferisci l'email? <span>Scrivimi qui</span></summary>
+
+  <form class="contact-form">
+    <label>
+      <span>Nome</span>
+      <input name="name" autocomplete="name" required maxlength="100" />
+    </label>
+    <label>
+      <span>Email</span>
+      <input name="email" type="email" autocomplete="email" required maxlength="254" />
+    </label>
+    <label>
+      <span>Messaggio</span>
+      <textarea
+        name="message"
+        rows="5"
+        required
+        minlength="10"
+        maxlength="3000"
+        placeholder="Racchetta, corda, tensione e quando ti serve."></textarea>
+    </label>
+    <!-- Campo trappola per i bot: nascosto alle persone. -->
+    <label class="trap" aria-hidden="true">
+      Sito web <input name="website" tabindex="-1" autocomplete="off" />
+    </label>
+    <div class="captcha" data-captcha></div>
+    <button type="submit" class="send">Invia messaggio</button>
+    <p class="status" role="status" aria-live="polite"></p>
+    <p class="privacy">Uso i tuoi dati solo per risponderti: non li salvo sul sito e non li condivido.</p>
+  </form>
+
+  <div class="sent" hidden>
+    <p class="sent-title">Messaggio inviato, grazie!</p>
+    <p class="muted">Ti rispondo al più presto all'indirizzo che mi hai indicato.</p>
+  </div>
+</details>
+
+<script>
+  interface Turnstile {
+    render(el: HTMLElement, options: Record<string, unknown>): string;
+    reset(id: string): void;
+  }
+  const w = window as typeof window & { turnstile?: Turnstile };
+
+  const ERRORS: Record<string, string> = {
+    name: 'Scrivi il tuo nome.',
+    email: "Controlla l'indirizzo email.",
+    message: 'Il messaggio deve avere almeno 10 caratteri.',
+    captcha: 'Verifica anti-spam non riuscita: riprova.',
+  };
+  const FALLBACK = 'Invio non riuscito. Riprova tra poco oppure scrivimi su WhatsApp.';
+
+  /** Carica Turnstile solo quando serve (alla prima apertura del modulo). */
+  let loading: Promise<Turnstile> | undefined;
+  function loadTurnstile(): Promise<Turnstile> {
+    loading ??= new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = () => (w.turnstile ? resolve(w.turnstile) : reject(new Error('turnstile')));
+      s.onerror = reject;
+      document.head.append(s);
+    });
+    return loading;
+  }
+
+  for (const root of document.querySelectorAll<HTMLDetailsElement>('[data-contact]')) {
+    const form = root.querySelector('form')!;
+    const status = form.querySelector<HTMLElement>('.status')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const sent = root.querySelector<HTMLElement>('.sent')!;
+    const captcha = root.querySelector<HTMLElement>('[data-captcha]')!;
+
+    let widgetId: string | undefined;
+    let token = '';
+    let waiting: ((t: string) => void) | undefined;
+
+    async function setupCaptcha() {
+      if (widgetId) return;
+      try {
+        const turnstile = await loadTurnstile();
+        widgetId = turnstile.render(captcha, {
+          sitekey: root.dataset.sitekey,
+          appearance: 'interaction-only', // compare solo se serve un clic
+          language: 'it',
+          callback: (t: string) => {
+            token = t;
+            waiting?.(t);
+          },
+          'expired-callback': () => (token = ''),
+        });
+      } catch {
+        status.dataset.state = 'error';
+        status.textContent = 'Impossibile caricare la verifica anti-spam. Scrivimi su WhatsApp.';
+      }
+    }
+
+    /** Aspetta il token Turnstile (al massimo 15 secondi). */
+    const getToken = () =>
+      token ||
+      new Promise<string>((resolve) => {
+        waiting = resolve;
+        setTimeout(() => resolve(''), 15000);
+      });
+
+    root.addEventListener('toggle', () => {
+      if (root.open) setupCaptcha();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+
+      button.disabled = true;
+      status.dataset.state = '';
+      status.textContent = 'Invio in corso…';
+      const data = Object.fromEntries(new FormData(form));
+      data['cf-turnstile-response'] = await getToken();
+
+      let error = '';
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!body.ok) error = ERRORS[body.error] ?? FALLBACK;
+      } catch {
+        error = FALLBACK;
+      }
+
+      if (error) {
+        status.dataset.state = 'error';
+        status.textContent = error;
+        button.disabled = false;
+        // Il token Turnstile vale per un solo invio: ne chiediamo uno nuovo.
+        token = '';
+        if (widgetId) w.turnstile?.reset(widgetId);
+        return;
+      }
+
+      form.hidden = true;
+      sent.hidden = false;
+      document.dispatchEvent(new CustomEvent('track', { detail: { type: 'click', cta: 'email-form' } }));
+    });
+  }
+</script>
+
+<style>
+  .contact { margin-top: 2.25rem; text-align: left; }
+  .contact summary {
+    list-style: none; cursor: pointer; text-align: center;
+    color: var(--muted); font-size: 0.95rem;
+  }
+  .contact summary::-webkit-details-marker { display: none; }
+  .contact summary span {
+    color: var(--fg); font-weight: 600;
+    text-decoration: underline; text-decoration-color: var(--accent);
+    text-underline-offset: 4px; text-decoration-thickness: 2px;
+  }
+  .contact summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 4px; border-radius: 6px; }
+  .contact[open] summary { margin-bottom: 1.5rem; }
+
+  .contact-form, .sent {
+    max-width: 34rem; margin: 0 auto;
+    background: var(--bg); border-radius: var(--radius); padding: 1.75rem;
+    display: grid; gap: 1.1rem;
+  }
+  .contact-form label { display: grid; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .contact-form input,
+  .contact-form textarea {
+    font: inherit; font-size: 1rem; font-weight: 400; color: var(--fg);
+    padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    transition: border-color 0.15s ease;
+  }
+  .contact-form textarea { resize: vertical; min-height: 7.5rem; }
+  .contact-form input:hover, .contact-form textarea:hover { border-color: #cfd3da; }
+  .contact-form input:focus-visible, .contact-form textarea:focus-visible {
+    outline: 3px solid var(--fg); outline-offset: 1px; border-color: var(--fg);
+  }
+  .contact-form ::placeholder { color: #9aa0ab; }
+
+  .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .captcha:empty { display: none; }
+
+  .send {
+    justify-self: start;
+    font: inherit; font-weight: 600; color: #fff; cursor: pointer;
+    background: var(--fg); border: 0; border-radius: 999px; padding: 0.8em 1.4em;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .send:hover { transform: translateY(-1px); }
+  .send:disabled { opacity: 0.6; cursor: wait; transform: none; }
+  .send:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+
+  .status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  .status[data-state='error'] { color: var(--accent); }
+  .status:empty { display: none; }
+  .privacy { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+  .sent { text-align: center; gap: 0.25rem; }
+  .sent-title { margin: 0; font-weight: 700; font-size: 1.1rem; }
+  .sent p { margin: 0; }
+
+  @media (max-width: 600px) {
+    .contact-form, .sent { padding: 1.25rem; }
+    .send { justify-self: stretch; }
+  }
+</style>

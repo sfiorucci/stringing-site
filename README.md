@@ -12,7 +12,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 - **Come funziona**, in tre passi
 - **Zona servita**: consegna e ritiro sempre a Pistoia
 - **Domande frequenti** (accordion)
-- **CTA finale** verso WhatsApp
+- **CTA finale** verso WhatsApp, con il modulo di contatto via email come alternativa ("Preferisci l'email?")
 
 ## Stack
 
@@ -23,6 +23,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 - Hosting: Cloudflare Workers con static assets (piano gratuito), configurato in `wrangler.jsonc`
 - Listino corde: letto al momento della build da Neon (Postgres) con `@neondatabase/serverless`, in sola lettura
 - Test: [Vitest](https://vitest.dev) sulla logica del listino
+- Modulo di contatto: endpoint `/api/contact` sullo stesso Worker, invio con Cloudflare Email Routing, anti-spam con Cloudflare Turnstile
 - Misurazione: endpoint `/api/event` sullo stesso Worker e database Cloudflare D1 (vedi sotto)
 
 ## Struttura
@@ -35,12 +36,14 @@ src/
 ├── assets/avatar.jpg        # foto profilo (ottimizzata in WebP da astro:assets)
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
 ├── components/StringsList.astro # tabella del listino corde con i filtri
+├── components/ContactForm.astro # modulo di contatto via email
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
 └── pages/index.astro        # la landing page
 public/                      # favicon (svg/ico), apple-touch-icon, robots.txt
 scripts/build-icons.mjs      # genera favicon.ico e apple-touch-icon.png da favicon.svg
 scripts/stats.mjs + stats.sql # riepilogo di visite e clic (npm run stats)
-worker/index.js              # Worker: /api/event scrive su D1, il resto sono file statici
+worker/index.js              # Worker: /api/event (D1), /api/contact (email); il resto sono file statici
+worker/contact.js            # validazione del modulo e costruzione dell'email (+ contact.test.js)
 migrations/                  # schema del database D1
 ```
 
@@ -72,6 +75,7 @@ A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/
 | Variabile | Descrizione |
 | :-- | :-- |
 | `NEON_STRINGS_URL` | Connessione in sola lettura al database Neon dell'app rackets-db (utente `site_reader`, vedi *Listino corde*). Se manca, la sezione "Corde disponibili" non viene mostrata. |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Chiave pubblica del widget Turnstile del modulo di contatto. Se manca si usa la chiave di test di Cloudflare, che accetta sempre (va bene in locale). |
 | `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale (es. `393331234567`); `+`, spazi e trattini vengono rimossi in automatico. Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
 
 `.env.local` non viene caricato su git. Il numero viene inserito nella pagina **al momento della build**: con `npm run deploy` da locale viene letto da `.env.local`.
@@ -91,6 +95,7 @@ Configurazione richiesta su GitHub (Settings → Secrets and variables → Actio
 | `PUBLIC_WHATSAPP_NUMBER` | secret | Numero WhatsApp, come in `.env.local` |
 | `NEON_STRINGS_URL` | secret | Connessione in sola lettura a Neon, come in `.env.local` |
 | `CLOUDFLARE_ACCOUNT_ID` | variable | ID dell'account Cloudflare |
+| `PUBLIC_TURNSTILE_SITE_KEY` | variable | Chiave pubblica del widget Turnstile |
 
 Se ne manca uno, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
 
@@ -113,6 +118,24 @@ GRANT SELECT (brand, string, gauge, composition, size, "jobsStrung") ON "StringR
 ```
 
 Non crea tabelle né viste, quindi non interferisce con le migrazioni Prisma dell'app. Se l'app rinomina una di queste colonne, la build del sito fallisce finché la query in `src/data/strings.ts` e i permessi non vengono aggiornati.
+
+### Modulo di contatto
+
+Sotto il pulsante WhatsApp, "Preferisci l'email? Scrivimi qui" apre un modulo con nome, email e messaggio (`src/components/ContactForm.astro`). L'invio va a `/api/contact` (`worker/index.js`), che:
+
+1. controlla i campi (`worker/contact.js`) e scarta in silenzio chi compila il campo trappola nascosto;
+2. verifica il token di [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), caricato solo all'apertura del modulo e visibile solo se serve un clic;
+3. invia l'email con il binding `send_email` di **Cloudflare Email Routing**, da `modulo@incordaturapistoia.it` al destinatario `CONTACT_TO`, con *Rispondi a* impostato sull'indirizzo di chi scrive.
+
+Gli invii riusciti vengono contati nelle statistiche come clic `email-form`. Il messaggio non viene salvato da nessuna parte: esiste solo nell'email.
+
+Configurazione (una volta):
+
+- Cloudflare → `incordaturapistoia.it` → *Email* → *Email Routing*: attivato, con l'indirizzo di destinazione verificato.
+- Cloudflare → *Turnstile*: widget per `incordaturapistoia.it`; la site key va nella variabile GitHub `PUBLIC_TURNSTILE_SITE_KEY`.
+- Secret del Worker (restano tra un deploy e l'altro): `npx wrangler secret put CONTACT_TO` e `npx wrangler secret put TURNSTILE_SECRET`.
+
+In locale: `cp .dev.vars.example .dev.vars`, inserire il proprio indirizzo, poi `npm run build && npx wrangler dev`. Le email non partono: `wrangler dev` le salva in `.wrangler/tmp/` e ne stampa il percorso.
 
 ### Misurazione di visite e clic
 
@@ -144,7 +167,7 @@ Per ogni evento si salvano solo data e ora, la provenienza (`utm_source`, `googl
 - [x] Google Search Console: dominio verificato (record TXT su Cloudflare), sitemap inviata
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico): creata, in attesa di verifica
 - [x] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento della build
-- [ ] Modulo di contatto via email come alternativa a WhatsApp
+- [x] Modulo di contatto via email come alternativa a WhatsApp (Email Routing + Turnstile)
 - [x] Foto profilo nell'hero
 - [x] Logo e favicon (monogramma "i" con punto a pallina)
 - [x] Misurazione anonima di visite e clic sul pulsante WhatsApp (D1, senza cookie)

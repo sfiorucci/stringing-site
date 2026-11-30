@@ -20,6 +20,10 @@
       "migrations_dir": "./migrations"
     }
   ],
+  // Invio delle email del modulo di contatto tramite Cloudflare Email Routing.
+  // Il destinatario (CONTACT_TO) e la chiave Turnstile (TURNSTILE_SECRET) sono
+  // secret del Worker: `npx wrangler secret put <NOME>`.
+  "send_email": [{ "name": "EMAIL" }],
   // Dominio di produzione (zona DNS su Cloudflare, registrar OVH).
   // Cloudflare crea i record DNS e il certificato HTTPS in automatico.
   // www viene rediretto all'apex con una Redirect Rule della zona.

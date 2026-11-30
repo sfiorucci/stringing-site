@@ -53,6 +53,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       PUBLIC_WHATSAPP_NUMBER: ${{ secrets.PUBLIC_WHATSAPP_NUMBER }}
       NEON_STRINGS_URL: ${{ secrets.NEON_STRINGS_URL }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
     steps:
       - name: Check configuration
         run: |
@@ -61,6 +62,7 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ]  || { echo "::error::Variabile CLOUDFLARE_ACCOUNT_ID mancante"; missing=1; }
           [ -n "$PUBLIC_WHATSAPP_NUMBER" ] || { echo "::error::Secret PUBLIC_WHATSAPP_NUMBER mancante: il pulsante WhatsApp non avrebbe destinatario"; missing=1; }
           [ -n "$NEON_STRINGS_URL" ]       || { echo "::error::Secret NEON_STRINGS_URL mancante: il listino corde sarebbe vuoto"; missing=1; }
+          [ -n "$PUBLIC_TURNSTILE_SITE_KEY" ] || { echo "::error::Variabile PUBLIC_TURNSTILE_SITE_KEY mancante: il modulo di contatto userebbe la chiave di test"; missing=1; }
           exit $missing
 
       - uses: actions/checkout@v7
