@@ -1,0 +1,186 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
+
+const wa = whatsappLink();
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'LocalBusiness',
+      '@id': `${site.url}/#business`,
+      name: 'Incordatura Pistoia',
+      description: site.description,
+      url: site.url,
+      priceRange: '€',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Pistoia',
+        addressRegion: 'PT',
+        addressCountry: 'IT',
+      },
+      areaServed: areas.map((name) => ({ '@type': 'City', name })),
+      makesOffer: prices.map((p) => ({
+        '@type': 'Offer',
+        name: `Incordatura racchetta da tennis – ${p.name}`,
+        description: p.detail,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+};
+---
+
+<Base jsonLd={jsonLd}>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Tennis · Pistoia</p>
+      <h1>Incordatura racchette da tennis a Pistoia</h1>
+      <p class="lead">
+        Ciao, sono {site.ownerName}, gioco a tennis e incordo racchette. Lavoro preciso,
+        prezzi onesti, riconsegna in {express.standard}.
+      </p>
+      <a class="btn" href={wa} target="_blank" rel="noopener" data-cta="hero">
+        Scrivimi su WhatsApp
+      </a>
+      <p class="muted small">Ti rispondo di solito entro la giornata.</p>
+    </div>
+  </header>
+
+  <main>
+    <section id="prezzi">
+      <div class="wrap">
+        <h2>Prezzi</h2>
+        <div class="cards">
+          {prices.map((p) => (
+            <article class:list={['card', { highlight: p.highlight }]}>
+              <h3>{p.name}</h3>
+              <p class="price">{p.price}</p>
+              <p class="muted">{p.detail}</p>
+            </article>
+          ))}
+        </div>
+        <p class="note">
+          Riconsegna in <strong>{express.standard}</strong>. Hai fretta? Riconsegna in{' '}
+          <strong>{express.fast}</strong> a <strong>{express.surcharge}</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section id="come-funziona">
+      <div class="wrap">
+        <h2>Come funziona</h2>
+        <ol class="steps">
+          <li>
+            <h3>Scrivimi</h3>
+            <p class="muted">Dimmi racchetta, corda e tensione. Se non le conosci, ti consiglio io.</p>
+          </li>
+          <li>
+            <h3>Consegna a Pistoia</h3>
+            <p class="muted">Ci vediamo a casa mia, al Tennis Club Pistoia o in un punto comodo in città.</p>
+          </li>
+          <li>
+            <h3>Ritira e gioca</h3>
+            <p class="muted">Racchetta pronta in {express.standard}, oppure in {express.fast} se hai una partita.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="zona">
+      <div class="wrap">
+        <h2>Zona servita</h2>
+        <p>
+          Incordo racchette per chi gioca a {areas.slice(0, -1).join(', ')} e {areas.at(-1)}.
+          Consegna e ritiro avvengono sempre a Pistoia: così posso tenere i prezzi bassi.
+        </p>
+        <ul class="tags">
+          {areas.map((a) => <li>{a}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2>Domande frequenti</h2>
+        <div class="faq">
+          {faqs.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <p class="muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="contatti" class="cta">
+      <div class="wrap">
+        <h2>Pronto a rincordare?</h2>
+        <p class="muted">Scrivimi su WhatsApp e ci accordiamo per la consegna.</p>
+        <a class="btn" href={wa} target="_blank" rel="noopener" data-cta="footer">
+          Scrivimi su WhatsApp
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap muted small">
+      © {new Date().getFullYear()} incordaturapistoia.it · Incordatura racchette da tennis a Pistoia
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .hero { padding: 6rem 0 5rem; }
+  .eyebrow {
+    color: var(--accent); font-weight: 600; font-size: 0.85rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .lead { font-size: 1.2rem; max-width: 38rem; color: var(--muted); margin-bottom: 1.8rem; }
+  .small { font-size: 0.875rem; margin-top: 0.9rem; }
+
+  .cards {
+    display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1.5rem; background: var(--bg);
+  }
+  .card.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .price { font-size: 2rem; font-weight: 700; margin: 0.2em 0 0.4em; }
+  .note { margin-top: 1.5rem; }
+
+  .steps {
+    list-style: none; padding: 0; margin: 0; counter-reset: s;
+    display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+  .steps li { counter-increment: s; }
+  .steps li::before {
+    content: counter(s); display: grid; place-items: center;
+    width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--soft); font-weight: 700; margin-bottom: 0.8rem;
+  }
+
+  .tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .tags li {
+    background: var(--soft); border-radius: 999px; padding: 0.35em 0.9em; font-size: 0.95rem;
+  }
+
+  .faq details { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq details p { margin: 0.6rem 0 0; }
+
+  .cta { background: var(--soft); text-align: center; }
+  footer { padding: 2rem 0; border-top: 1px solid var(--line); }
+</style>
