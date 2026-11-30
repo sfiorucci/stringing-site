@@ -80,12 +80,17 @@ Configurazione richiesta su GitHub (Settings → Secrets and variables → Actio
 
 Se manca uno dei tre, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
 
-- Anteprima: https://stringing-site.simone-aa7.workers.dev
+### Dominio
+
+- Indirizzo: https://incordaturapistoia.it (`www` rimanda all'indirizzo senza `www`).
+- Registrar: OVH. I nameserver puntano a Cloudflare, dove si trova la zona DNS (piano Free).
+- Il collegamento al Worker è in `wrangler.jsonc` (`routes` con `custom_domain`): Cloudflare crea da solo i record DNS e il certificato HTTPS.
+- L'indirizzo `*.workers.dev` è disattivato, così esiste una sola copia del sito da indicizzare.
 
 ## Roadmap
 
-- [x] Primo deploy su Cloudflare (workers.dev)
-- [ ] Acquisto e collegamento del dominio `incordaturapistoia.it`
+- [x] Primo deploy su Cloudflare
+- [x] Acquisto e collegamento del dominio `incordaturapistoia.it`
 - [x] Deploy automatico a ogni push su `main`
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico)
 - [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build

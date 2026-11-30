@@ -6,5 +6,15 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  // Dominio di produzione (zona DNS su Cloudflare, registrar OVH).
+  // Cloudflare crea i record DNS e il certificato HTTPS in automatico.
+  // www viene rediretto all'apex con una Redirect Rule della zona.
+  "routes": [
+    { "pattern": "incordaturapistoia.it", "custom_domain": true },
+    { "pattern": "www.incordaturapistoia.it", "custom_domain": true }
+  ],
+  // Niente copia del sito su *.workers.dev: un solo indirizzo per Google.
+  "workers_dev": false,
+  "preview_urls": false
 }
