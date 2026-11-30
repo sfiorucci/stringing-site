@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import InfoBox from '../components/InfoBox.astro';
 import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
 
 const wa = whatsappLink();
@@ -68,20 +69,16 @@ const jsonLd = {
             </article>
           ))}
         </div>
-        <div class="delivery">
-          <div class="delivery-item">
-            <span class="delivery-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            </span>
-            <p>Riconsegna in <strong>{express.standard}</strong>.</p>
-          </div>
-          <div class="delivery-item">
-            <span class="delivery-icon fast" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/></svg>
-            </span>
-            <p>Hai fretta? In <strong>{express.fast}</strong>, solo <strong>{express.surcharge} in più</strong>.</p>
-          </div>
-        </div>
+        <InfoBox
+          items={[
+            { icon: 'clock', html: `Riconsegna in <strong>${express.standard}</strong>.` },
+            {
+              icon: 'bolt',
+              accent: true,
+              html: `Hai fretta? In <strong>${express.fast}</strong>, solo <strong>${express.surcharge} in più</strong>.`,
+            },
+          ]}
+        />
       </div>
     </section>
 
@@ -112,9 +109,14 @@ const jsonLd = {
           Incordo racchette per chi gioca a {areas.slice(0, -1).join(', ')} e {areas.at(-1)}.
           Consegna e ritiro avvengono sempre a Pistoia: così posso tenere i prezzi bassi.
         </p>
-        <ul class="tags">
-          {areas.map((a) => <li>{a}</li>)}
-        </ul>
+        <InfoBox
+          as="ul"
+          items={areas.map((a) => ({
+            icon: 'pin' as const,
+            accent: a === site.city,
+            html: a === site.city ? `<strong>${a}</strong> · consegna e ritiro` : a,
+          }))}
+        />
       </div>
     </section>
 
@@ -178,20 +180,6 @@ const jsonLd = {
   .card.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .price { font-size: 2rem; font-weight: 700; margin: 0.3em 0 0.5em; }
 
-  .delivery {
-    margin-top: 1.75rem; padding: 1.25rem 1.5rem;
-    background: var(--soft); border-radius: var(--radius);
-    display: flex; flex-wrap: wrap; gap: 1rem 2.5rem;
-  }
-  .delivery-item { display: flex; align-items: center; gap: 0.75rem; }
-  .delivery-item p { margin: 0; }
-  .delivery-icon {
-    flex: none; display: grid; place-items: center;
-    width: 2.4rem; height: 2.4rem; border-radius: 50%;
-    background: var(--bg); color: var(--fg);
-  }
-  .delivery-icon.fast { color: var(--accent); }
-
   .steps {
     list-style: none; padding: 0; margin: 0; counter-reset: s;
     display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -203,11 +191,6 @@ const jsonLd = {
     background: var(--soft); font-weight: 700; margin-bottom: 1.1rem;
   }
   .steps h3 { margin-bottom: 0.5rem; }
-
-  .tags { list-style: none; padding: 0; margin: 1.75rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .tags li {
-    background: var(--soft); border-radius: 999px; padding: 0.4em 1em; font-size: 0.95rem;
-  }
 
   /* Accordion */
   .faq { display: grid; gap: 0.75rem; }

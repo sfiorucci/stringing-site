@@ -1,0 +1,51 @@
+---
+// Box grigio chiaro con voci "icona + testo". Usato per la riconsegna e le zone servite.
+type Icon = 'clock' | 'bolt' | 'pin';
+
+interface Item {
+  icon: Icon;
+  html: string; // testo breve, può contenere <strong>
+  accent?: boolean;
+}
+
+interface Props {
+  items: Item[];
+  as?: 'div' | 'ul';
+}
+
+const { items, as = 'div' } = Astro.props;
+const Tag = as;
+const ItemTag = as === 'ul' ? 'li' : 'div';
+
+const paths: Record<Icon, string> = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+};
+---
+
+<Tag class="infobox">
+  {items.map((item) => (
+    <ItemTag class="infobox-item">
+      <span class:list={['infobox-icon', { accent: item.accent }]} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={paths[item.icon]} />
+      </span>
+      <span set:html={item.html} />
+    </ItemTag>
+  ))}
+</Tag>
+
+<style>
+  .infobox {
+    list-style: none; margin: 1.75rem 0 0; padding: 1.25rem 1.5rem;
+    background: var(--soft); border-radius: var(--radius);
+    display: flex; flex-wrap: wrap; gap: 1rem 2.5rem;
+  }
+  .infobox-item { display: flex; align-items: center; gap: 0.75rem; }
+  .infobox-icon {
+    flex: none; display: grid; place-items: center;
+    width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    background: var(--bg); color: var(--fg);
+  }
+  .infobox-icon.accent { color: var(--accent); }
+</style>

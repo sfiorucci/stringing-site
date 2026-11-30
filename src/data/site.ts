@@ -46,7 +46,7 @@ export const prices = [
 export const express = {
   standard: '48 ore',
   fast: '24 ore',
-  surcharge: '2 €',
+  surcharge: '7 €',
 };
 
 export const areas = [
@@ -64,7 +64,7 @@ export const faqs = [
   },
   {
     q: 'Quanto tempo ci vuole?',
-    a: 'Di solito riconsegno entro 48 ore. Se hai fretta, la riconsegna in 24 ore costa solo 2 € in più.',
+    a: 'Di solito riconsegno entro 48 ore. Se hai fretta, la riconsegna in 24 ore costa poco di più: 7 €.',
   },
   {
     q: 'Vengo da Prato, Montecatini o Firenze: va bene lo stesso?',
