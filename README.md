@@ -30,7 +30,8 @@ src/
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
 └── pages/index.astro        # la landing page
-public/                      # favicon, robots.txt
+public/                      # favicon (svg/ico), apple-touch-icon, robots.txt
+scripts/build-icons.mjs      # genera favicon.ico e apple-touch-icon.png da favicon.svg
 ```
 
 Prezzi, zone e FAQ si cambiano in **`src/data/site.ts`**: la pagina, i dati strutturati e la meta description si aggiornano da soli.
@@ -47,6 +48,7 @@ npm run build                # genera il sito statico in ./dist
 npm run preview              # prova la build in locale
 npm run check                # controllo tipi ed errori (astro check)
 npm run deploy               # build + pubblicazione su Cloudflare (serve `npx wrangler login`)
+npm run icons                # rigenera favicon.ico e apple-touch-icon.png dopo aver modificato public/favicon.svg
 ```
 
 ### Controlli automatici
@@ -76,6 +78,6 @@ Il sito è pubblicato come Worker `stringing-site` su Cloudflare. Per ora il dep
 - [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
 - [ ] Modulo di contatto via email come alternativa a WhatsApp
 - [x] Foto profilo nell'hero
-- [ ] Logo e favicon dedicati
+- [x] Logo e favicon (monogramma "i" con punto a pallina)
 - [ ] Misurazione dei contatti (clic sul pulsante WhatsApp)
 - [ ] Test con Google Ads Search (budget ridotto, raggio limitato attorno a Pistoia)
