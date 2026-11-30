@@ -44,7 +44,12 @@ cp .env.example .env.local   # poi inserisci il numero WhatsApp
 npm run dev                  # http://localhost:4321
 npm run build                # genera il sito statico in ./dist
 npm run preview              # prova la build in locale
+npm run check                # controllo tipi ed errori (astro check)
 ```
+
+### Controlli automatici
+
+A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/ci.yml`) esegue `npm ci`, `npm run check` e `npm run build`. Se uno dei passaggi fallisce, la modifica va corretta prima del deploy.
 
 ### Variabili d'ambiente
 
