@@ -65,7 +65,20 @@ A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/
 
 ### Deploy
 
-Il sito è pubblicato come Worker `stringing-site` su Cloudflare. Per ora il deploy si lancia a mano con `npm run deploy`.
+Il sito è pubblicato come Worker `stringing-site` su Cloudflare.
+
+- **Automatico**: a ogni push su `main`, se check e build passano, il job `deploy` del workflow CI pubblica il sito. Si può anche avviare a mano da GitHub → Actions → CI → *Run workflow*.
+- **Manuale** (da locale): `npm run deploy`.
+
+Configurazione richiesta su GitHub (Settings → Secrets and variables → Actions):
+
+| Nome | Tipo | Contenuto |
+| :-- | :-- | :-- |
+| `CLOUDFLARE_API_TOKEN` | secret | Token API Cloudflare (modello *Edit Cloudflare Workers*) |
+| `PUBLIC_WHATSAPP_NUMBER` | secret | Numero WhatsApp, come in `.env.local` |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | ID dell'account Cloudflare |
+
+Se manca uno dei tre, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
 
 - Anteprima: https://stringing-site.simone-aa7.workers.dev
 
@@ -73,7 +86,7 @@ Il sito è pubblicato come Worker `stringing-site` su Cloudflare. Per ora il dep
 
 - [x] Primo deploy su Cloudflare (workers.dev)
 - [ ] Acquisto e collegamento del dominio `incordaturapistoia.it`
-- [ ] Deploy automatico a ogni push su `main`
+- [x] Deploy automatico a ogni push su `main`
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico)
 - [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
 - [ ] Modulo di contatto via email come alternativa a WhatsApp

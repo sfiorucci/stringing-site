@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,3 +29,43 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  deploy:
+    # Solo su main (push o avvio manuale), mai sulle pull request.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://stringing-site.simone-aa7.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PUBLIC_WHATSAPP_NUMBER: ${{ secrets.PUBLIC_WHATSAPP_NUMBER }}
+    steps:
+      - name: Check configuration
+        run: |
+          missing=0
+          [ -n "$CLOUDFLARE_API_TOKEN" ]   || { echo "::error::Secret CLOUDFLARE_API_TOKEN mancante"; missing=1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ]  || { echo "::error::Variabile CLOUDFLARE_ACCOUNT_ID mancante"; missing=1; }
+          [ -n "$PUBLIC_WHATSAPP_NUMBER" ] || { echo "::error::Secret PUBLIC_WHATSAPP_NUMBER mancante: il pulsante WhatsApp non avrebbe destinatario"; missing=1; }
+          exit $missing
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy to Cloudflare
+        run: npx wrangler deploy
