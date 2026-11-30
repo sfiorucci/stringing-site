@@ -185,9 +185,9 @@ const jsonLd = {
   <footer>
     <div class="wrap footer-inner">
       <img src="/favicon.svg" alt="" width="28" height="28" class="footer-logo" />
-      <span class="muted small">
-        © {new Date().getFullYear()} incordaturapistoia.it · Incordatura racchette da tennis a Pistoia
-      </span>
+      <p class="muted small footer-text">
+        <span>© {new Date().getFullYear()} incordaturapistoia.it</span><span class="footer-sep" aria-hidden="true"> · </span><span>Incordatura racchette da tennis a Pistoia</span>
+      </p>
     </div>
   </footer>
 </Base>
@@ -329,4 +329,9 @@ const jsonLd = {
   .footer-inner { display: flex; align-items: center; gap: 0.75rem; }
   .footer-inner .small { margin: 0; }
   .footer-logo { flex: none; border-radius: 7px; }
+  @media (max-width: 600px) {
+    /* Su mobile niente separatore: la seconda parte va a capo. */
+    .footer-sep { display: none; }
+    .footer-text span:last-child { display: block; }
+  }
 </style>
