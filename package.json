@@ -12,7 +12,8 @@
     "astro": "astro",
     "check": "astro check",
     "deploy": "astro build && wrangler deploy",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "stats": "node scripts/stats.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

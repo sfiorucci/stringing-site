@@ -177,6 +177,35 @@ const jsonLd = {
   </footer>
 </Base>
 
+<script>
+  // Misurazione anonima: una visita al caricamento e un evento a ogni clic su WhatsApp.
+  // Niente cookie né dati personali; i dati finiscono nel database D1 (vedi worker/index.js).
+  // Per escludere le proprie visite: aprire il sito una volta con ?notrack (?track per riattivare).
+  const params = new URLSearchParams(location.search);
+  let disabled = false;
+  try {
+    if (params.has('notrack')) localStorage.setItem('notrack', '1');
+    if (params.has('track')) localStorage.removeItem('notrack');
+    disabled = localStorage.getItem('notrack') === '1';
+  } catch {}
+
+  if (import.meta.env.PROD && !disabled && navigator.sendBeacon) {
+    const referrer = document.referrer ? new URL(document.referrer).hostname : '';
+    const source =
+      params.get('utm_source') ||
+      (params.has('gclid') ? 'google-ads' : '') ||
+      (referrer && referrer !== location.hostname ? referrer : 'direct');
+
+    const send = (data: Record<string, string>) =>
+      navigator.sendBeacon('/api/event', JSON.stringify({ ...data, source }));
+
+    send({ type: 'view' });
+    document.querySelectorAll<HTMLAnchorElement>('a[data-cta]').forEach((a) =>
+      a.addEventListener('click', () => send({ type: 'click', cta: a.dataset.cta ?? '' })),
+    );
+  }
+</script>
+
 <style>
   .hero { padding: 7rem 0 6rem; }
   .eyebrow {

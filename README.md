@@ -15,11 +15,12 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 
 ## Stack
 
-- [Astro](https://astro.build), pagina statica e nessun JavaScript lato client
+- [Astro](https://astro.build), pagina statica; l'unico JavaScript lato client è il piccolo script di misurazione
 - CSS scritto a mano, stile minimal, senza framework
 - `@astrojs/sitemap` per la sitemap e `robots.txt`
 - Dati strutturati schema.org (`LocalBusiness` + `FAQPage`) per la SEO locale
 - Hosting: Cloudflare Workers con static assets (piano gratuito), configurato in `wrangler.jsonc`
+- Misurazione: endpoint `/api/event` sullo stesso Worker e database Cloudflare D1 (vedi sotto)
 
 ## Struttura
 
@@ -32,6 +33,9 @@ src/
 └── pages/index.astro        # la landing page
 public/                      # favicon (svg/ico), apple-touch-icon, robots.txt
 scripts/build-icons.mjs      # genera favicon.ico e apple-touch-icon.png da favicon.svg
+scripts/stats.mjs + stats.sql # riepilogo di visite e clic (npm run stats)
+worker/index.js              # Worker: /api/event scrive su D1, il resto sono file statici
+migrations/                  # schema del database D1
 ```
 
 Prezzi, zone e FAQ si cambiano in **`src/data/site.ts`**: la pagina, i dati strutturati e la meta description si aggiornano da soli.
@@ -49,6 +53,7 @@ npm run preview              # prova la build in locale
 npm run check                # controllo tipi ed errori (astro check)
 npm run deploy               # build + pubblicazione su Cloudflare (serve `npx wrangler login`)
 npm run icons                # rigenera favicon.ico e apple-touch-icon.png dopo aver modificato public/favicon.svg
+npm run stats                # visite e clic su WhatsApp degli ultimi 30 giorni (--local per i dati di wrangler dev)
 ```
 
 ### Controlli automatici
@@ -80,6 +85,20 @@ Configurazione richiesta su GitHub (Settings → Secrets and variables → Actio
 
 Se manca uno dei tre, il deploy si ferma con un errore esplicito invece di pubblicare un sito incompleto.
 
+### Misurazione di visite e clic
+
+Lo script in fondo a `src/pages/index.astro` invia con `navigator.sendBeacon` due tipi di evento a `/api/event`:
+
+- `view`: una visita alla pagina;
+- `click`: un clic su un pulsante WhatsApp, con il pulsante (`hero` o `footer`, dall'attributo `data-cta`).
+
+Per ogni evento si salvano solo data e ora, la provenienza (`utm_source`, `google-ads` se c'è `gclid`, il dominio di provenienza oppure `direct`) e il paese stimato da Cloudflare. **Niente cookie, niente IP, niente dati personali**: per questo non serve il banner dei cookie.
+
+- `npm run stats` mostra, per provenienza, visite, clic e tasso di conversione degli ultimi 30 giorni.
+- Per non contare le proprie visite, aprire una volta il sito con `?notrack` (il browser se lo ricorda; `?track` per riattivare).
+- Lo schema è in `migrations/`. Una nuova migrazione si applica con `npx wrangler d1 migrations apply stringing-site --remote`.
+- In locale `npm run dev` non invia eventi; per provare l'endpoint: `npm run build && npx wrangler d1 migrations apply stringing-site --local && npx wrangler dev`.
+
 ### Dominio
 
 - Indirizzo: https://incordaturapistoia.it (`www` rimanda all'indirizzo senza `www`).
@@ -99,5 +118,5 @@ Se manca uno dei tre, il deploy si ferma con un errore esplicito invece di pubbl
 - [ ] Modulo di contatto via email come alternativa a WhatsApp
 - [x] Foto profilo nell'hero
 - [x] Logo e favicon (monogramma "i" con punto a pallina)
-- [ ] Misurazione dei contatti (clic sul pulsante WhatsApp)
+- [x] Misurazione anonima di visite e clic sul pulsante WhatsApp (D1, senza cookie)
 - [ ] Test con Google Ads Search (budget ridotto, raggio limitato attorno a Pistoia)
