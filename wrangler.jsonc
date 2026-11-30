@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "stringing-site",
+  "compatibility_date": "2026-11-30",
+  // Sito statico: Cloudflare serve i file generati da `npm run build`.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

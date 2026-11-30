@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 .env.local
 .env.*.local
+
+# wrangler
+.wrangler/

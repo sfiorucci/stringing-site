@@ -19,7 +19,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 - CSS scritto a mano, stile minimal, senza framework
 - `@astrojs/sitemap` per la sitemap e `robots.txt`
 - Dati strutturati schema.org (`LocalBusiness` + `FAQPage`) per la SEO locale
-- Hosting previsto: Cloudflare Pages (piano gratuito)
+- Hosting: Cloudflare Workers con static assets (piano gratuito), configurato in `wrangler.jsonc`
 
 ## Struttura
 
@@ -45,6 +45,7 @@ npm run dev                  # http://localhost:4321
 npm run build                # genera il sito statico in ./dist
 npm run preview              # prova la build in locale
 npm run check                # controllo tipi ed errori (astro check)
+npm run deploy               # build + pubblicazione su Cloudflare (serve `npx wrangler login`)
 ```
 
 ### Controlli automatici
@@ -57,11 +58,19 @@ A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/
 | :-- | :-- |
 | `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale senza `+` né spazi (es. `393331234567`). Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
 
-`.env.local` non viene caricato su git. Per il deploy la variabile va impostata nelle impostazioni del progetto su Cloudflare Pages.
+`.env.local` non viene caricato su git. Il numero viene inserito nella pagina **al momento della build**: con `npm run deploy` da locale viene letto da `.env.local`.
+
+### Deploy
+
+Il sito è pubblicato come Worker `stringing-site` su Cloudflare. Per ora il deploy si lancia a mano con `npm run deploy`.
+
+- Anteprima: https://stringing-site.simone-aa7.workers.dev
 
 ## Roadmap
 
-- [ ] Deploy su Cloudflare Pages e collegamento del dominio `incordaturapistoia.it`
+- [x] Primo deploy su Cloudflare (workers.dev)
+- [ ] Acquisto e collegamento del dominio `incordaturapistoia.it`
+- [ ] Deploy automatico a ogni push su `main`
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico)
 - [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
 - [ ] Modulo di contatto via email come alternativa a WhatsApp
