@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import InfoBox from '../components/InfoBox.astro';
+import { Image } from 'astro:assets';
+import avatar from '../assets/avatar.jpg';
 import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
 
 const wa = whatsappLink();
@@ -45,10 +47,20 @@ const jsonLd = {
     <div class="wrap">
       <p class="eyebrow">Tennis · Pistoia</p>
       <h1>Incordatura racchette da tennis a Pistoia</h1>
-      <p class="lead">
-        Ciao, sono {site.ownerName}, gioco a tennis e incordo racchette. Lavoro preciso,
-        prezzi onesti, riconsegna in {express.standard}.
-      </p>
+      <div class="intro">
+        <Image
+          src={avatar}
+          alt={`${site.ownerName}, incordatore a Pistoia`}
+          width={144}
+          height={144}
+          class="avatar"
+          loading="eager"
+        />
+        <p class="lead">
+          Ciao, sono {site.ownerName}, gioco a tennis e incordo racchette. Lavoro preciso,
+          prezzi onesti, riconsegna in {express.standard}.
+        </p>
+      </div>
       <a class="btn" href={wa} target="_blank" rel="noopener" data-cta="hero">
         Scrivimi su WhatsApp
       </a>
@@ -169,7 +181,12 @@ const jsonLd = {
     letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1.2rem;
   }
   .hero h1 { margin-bottom: 1.2rem; }
-  .lead { font-size: 1.2rem; max-width: 38rem; color: var(--muted); margin-bottom: 2.4rem; }
+  .intro { display: flex; align-items: center; gap: 1.25rem; max-width: 44rem; margin-bottom: 2.4rem; }
+  .avatar {
+    flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--line);
+  }
+  .lead { font-size: 1.2rem; color: var(--muted); margin: 0; }
   .small { font-size: 0.875rem; margin-top: 1.4rem; }
 
   section h2 { margin-bottom: 2.2rem; }
@@ -188,6 +205,9 @@ const jsonLd = {
 
   @media (max-width: 600px) {
     .hero { padding: 4rem 0 3.5rem; }
+    .intro { align-items: flex-start; gap: 1rem; }
+    .avatar { width: 56px; height: 56px; margin-top: 0.3rem; }
+    .lead { font-size: 1.1rem; }
     .facts { gap: 0.5rem; margin-top: 2.25rem; }
     .facts li { padding: 0.8rem 0.75rem; }
     .facts strong { font-size: 1.25rem; }

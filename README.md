@@ -26,6 +26,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 ```text
 src/
 ├── data/site.ts             # prezzi, zone, FAQ, testi principali e link WhatsApp
+├── assets/avatar.jpg        # foto profilo (ottimizzata in WebP da astro:assets)
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
 └── pages/index.astro        # la landing page
@@ -56,7 +57,7 @@ A ogni push su `main` e a ogni pull request, GitHub Actions (`.github/workflows/
 
 | Variabile | Descrizione |
 | :-- | :-- |
-| `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale senza `+` né spazi (es. `393331234567`). Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
+| `PUBLIC_WHATSAPP_NUMBER` | Numero in formato internazionale (es. `393331234567`); `+`, spazi e trattini vengono rimossi in automatico. Viene usato solo nel link `wa.me` del pulsante e non compare nel testo della pagina. |
 
 `.env.local` non viene caricato su git. Il numero viene inserito nella pagina **al momento della build**: con `npm run deploy` da locale viene letto da `.env.local`.
 
@@ -74,6 +75,7 @@ Il sito è pubblicato come Worker `stringing-site` su Cloudflare. Per ora il dep
 - [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico)
 - [ ] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento del build
 - [ ] Modulo di contatto via email come alternativa a WhatsApp
-- [ ] Foto e favicon dedicati
+- [x] Foto profilo nell'hero
+- [ ] Logo e favicon dedicati
 - [ ] Misurazione dei contatti (clic sul pulsante WhatsApp)
 - [ ] Test con Google Ads Search (budget ridotto, raggio limitato attorno a Pistoia)

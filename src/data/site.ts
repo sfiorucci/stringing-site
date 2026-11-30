@@ -10,9 +10,9 @@ export const site = {
   city: 'Pistoia',
 };
 
-// Numero in formato internazionale senza "+" né spazi (es. 393331234567).
-// Va impostato in .env.local come PUBLIC_WHATSAPP_NUMBER: non compare nel testo della pagina.
-export const whatsappNumber: string = import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '';
+// Numero in formato internazionale (es. 393331234567), in .env.local come PUBLIC_WHATSAPP_NUMBER.
+// Spazi, "+" e trattini vengono rimossi: wa.me vuole solo cifre. Non compare nel testo della pagina.
+export const whatsappNumber: string = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
 
 export const whatsappMessage =
   'Ciao! Vorrei incordare una racchetta da tennis. ';
