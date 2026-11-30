@@ -53,6 +53,11 @@ const jsonLd = {
         Scrivimi su WhatsApp
       </a>
       <p class="muted small">Ti rispondo di solito entro la giornata.</p>
+      <ul class="facts">
+        <li><strong>{prices[0].price}</strong><span>solo manodopera</span></li>
+        <li><strong>{prices[1].price}</strong><span>tutto compreso</span></li>
+        <li><strong>{express.standard}</strong><span>riconsegna</span></li>
+      </ul>
     </div>
   </header>
 
@@ -168,6 +173,26 @@ const jsonLd = {
   .small { font-size: 0.875rem; margin-top: 1.4rem; }
 
   section h2 { margin-bottom: 2.2rem; }
+
+  .hero { background: var(--soft); }
+  .facts {
+    list-style: none; padding: 0; margin: 3rem 0 0; max-width: 36rem;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;
+  }
+  .facts li {
+    background: var(--bg); border-radius: var(--radius); padding: 1rem 1.4rem;
+    display: grid;
+  }
+  .facts strong { font-size: 1.6rem; line-height: 1.2; }
+  .facts span { color: var(--muted); font-size: 0.9rem; line-height: 1.3; }
+
+  @media (max-width: 600px) {
+    .hero { padding: 4rem 0 3.5rem; }
+    .facts { gap: 0.5rem; margin-top: 2.25rem; }
+    .facts li { padding: 0.8rem 0.75rem; }
+    .facts strong { font-size: 1.25rem; }
+    .facts span { font-size: 0.8rem; }
+  }
 
   .cards {
     display: grid; gap: 1.25rem;
