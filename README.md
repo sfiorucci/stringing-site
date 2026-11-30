@@ -8,7 +8,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 
 - **Hero** con i dati principali: prezzi e tempi di riconsegna
 - **Prezzi**: solo manodopera, tutto compreso, corda specifica su richiesta, più il box della riconsegna (48 ore, oppure 24 ore con sovrapprezzo)
-- **Corde disponibili**: il listino letto dal database dell'app rackets-db, raggruppato per marca
+- **Corde disponibili**: il listino letto dal database dell'app rackets-db, in una tabella con filtri per marca, tipo e calibro
 - **Come funziona**, in tre passi
 - **Zona servita**: consegna e ritiro sempre a Pistoia
 - **Domande frequenti** (accordion)
@@ -34,6 +34,7 @@ src/
 ├── lib/strings.ts           # logica del listino: filtri, duplicati, ordinamento (+ strings.test.ts)
 ├── assets/avatar.jpg        # foto profilo (ottimizzata in WebP da astro:assets)
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
+├── components/StringsList.astro # tabella del listino corde con i filtri
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
 └── pages/index.astro        # la landing page
 public/                      # favicon (svg/ico), apple-touch-icon, robots.txt
@@ -97,9 +98,10 @@ Se ne manca uno, il deploy si ferma con un errore esplicito invece di pubblicare
 
 Le corde vengono dalla tabella `StringReel` del database Neon dell'app rackets-db (gestito tramite l'integrazione Vercel; la console si apre da Vercel → *Storage* → *Open in Neon*). Il sito le legge **solo al momento della build**: la pagina resta statica e il listino è indicizzabile.
 
-- Sono pubblici solo marca, corda e calibro.
+- Sono pubblici solo marca, corda, tipo (`composition`, tradotto in italiano: monofilamento, multifilamento, budello sintetico, budello naturale) e calibro.
 - Sono esclusi i set da 12 m già usati (`size` con "12 m" e `jobsStrung` ≥ 1).
-- I duplicati vengono uniti; marche, corde e calibri sono in ordine alfabetico o numerico.
+- Una riga per corda (marca + modello): i duplicati vengono uniti con i loro calibri; ordine per marca e poi per modello.
+- Filtri per marca, tipo e calibro (`src/components/StringsList.astro`): le opzioni che non darebbero risultati vengono disattivate; senza filtri si vedono le prime 8 righe e il pulsante "Mostra tutte". Senza JavaScript la tabella è completa e i filtri non compaiono.
 - Se il database non risponde, la build fallisce e resta online la versione precedente.
 
 L'accesso usa un utente dedicato, `site_reader`, che può leggere **solo queste colonne** di `StringReel` e nient'altro. Creato una volta dalla console Neon (SQL Editor, branch di produzione):
@@ -107,7 +109,7 @@ L'accesso usa un utente dedicato, `site_reader`, che può leggere **solo queste 
 ```sql
 CREATE ROLE site_reader WITH LOGIN PASSWORD '<password generata>';
 GRANT USAGE ON SCHEMA public TO site_reader;
-GRANT SELECT (brand, string, gauge, size, "jobsStrung") ON "StringReel" TO site_reader;
+GRANT SELECT (brand, string, gauge, composition, size, "jobsStrung") ON "StringReel" TO site_reader;
 ```
 
 Non crea tabelle né viste, quindi non interferisce con le migrazioni Prisma dell'app. Se l'app rinomina una di queste colonne, la build del sito fallisce finché la query in `src/data/strings.ts` e i permessi non vengono aggiornati.

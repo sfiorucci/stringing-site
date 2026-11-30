@@ -1,4 +1,4 @@
-// Logica pura del listino corde: da righe del database a gruppi per marca.
+// Logica pura del listino corde: da righe del database a un elenco piatto e filtrabile.
 // Separata dal caricamento (src/data/strings.ts) per poterla testare senza database.
 
 /** Una riga della tabella "StringReel" dell'app rackets-db (solo le colonne lette). */
@@ -6,19 +6,24 @@ export interface ReelRow {
   brand: string | null;
   string: string | null;
   gauge: string | null;
+  composition: string | null;
   size: string | null;
   jobsStrung: number | null;
 }
 
-export interface StringEntry {
+export interface StringItem {
+  brand: string;
   name: string;
+  /** Tipologia in italiano, es. "Monofilamento"; null se non indicata. */
+  type: string | null;
   /** Calibri in formato italiano, dal più sottile, es. ["1,25 mm", "1,30 mm"]. */
   gauges: string[];
 }
 
-export interface BrandGroup {
-  brand: string;
-  strings: StringEntry[];
+export interface StringFilters {
+  brands: string[];
+  types: string[];
+  gauges: string[];
 }
 
 const SET_12M = /\b12\s*m\b/i;
@@ -36,45 +41,69 @@ export function formatGauge(gauge: string | null): string | null {
   return /^\d+(,\d+)?$/.test(withComma) ? `${withComma} mm` : withComma;
 }
 
+/** Nomi italiani delle tipologie usate nell'app, nell'ordine in cui vanno mostrate. */
+const TYPES: Record<string, string> = {
+  monofilament: 'Monofilamento',
+  multifilament: 'Multifilamento',
+  'synthetic gut': 'Budello sintetico',
+  'natural gut': 'Budello naturale',
+};
+const TYPE_ORDER = Object.values(TYPES);
+
+/** "Monofilament" → "Monofilamento"; valori sconosciuti restano come sono; vuoti → null. */
+export function formatType(composition: string | null): string | null {
+  const c = composition?.trim();
+  if (!c) return null;
+  return TYPES[c.toLowerCase()] ?? c;
+}
+
 function gaugeValue(gauge: string): number {
   const n = Number.parseFloat(gauge.replace(',', '.'));
   return Number.isNaN(n) ? Number.POSITIVE_INFINITY : n;
 }
+const byGauge = (a: string, b: string) => gaugeValue(a) - gaugeValue(b);
 
 const collator = new Intl.Collator('it', { sensitivity: 'base' });
 const key = (s: string) => s.toLocaleLowerCase('it');
 
+function typeRank(type: string): number {
+  const i = TYPE_ORDER.indexOf(type);
+  return i === -1 ? TYPE_ORDER.length : i;
+}
+
 /**
- * Raggruppa le corde per marca: esclude i set già usati e le righe senza marca o modello,
- * unisce i duplicati (anche con maiuscole diverse) e ordina marche, corde e calibri.
+ * Elenco delle corde, una per marca + modello: esclude i set già usati e le righe senza
+ * marca o modello, unisce i duplicati (anche con maiuscole diverse) e i loro calibri,
+ * ordina per marca e poi per modello.
  */
-export function groupStrings(rows: ReelRow[]): BrandGroup[] {
-  const brands = new Map<string, { brand: string; strings: Map<string, { name: string; gauges: Set<string> }> }>();
+export function listStrings(rows: ReelRow[]): StringItem[] {
+  const items = new Map<string, { brand: string; name: string; type: string | null; gauges: Set<string> }>();
 
   for (const row of rows) {
     const brand = row.brand?.trim();
     const name = row.string?.trim();
     if (!brand || !name || isUsedUp(row)) continue;
 
-    let group = brands.get(key(brand));
-    if (!group) brands.set(key(brand), (group = { brand, strings: new Map() }));
+    const id = `${key(brand)}|${key(name)}`;
+    let item = items.get(id);
+    if (!item) items.set(id, (item = { brand, name, type: null, gauges: new Set() }));
 
-    let entry = group.strings.get(key(name));
-    if (!entry) group.strings.set(key(name), (entry = { name, gauges: new Set() }));
-
+    item.type ??= formatType(row.composition);
     const gauge = formatGauge(row.gauge);
-    if (gauge) entry.gauges.add(gauge);
+    if (gauge) item.gauges.add(gauge);
   }
 
-  return [...brands.values()]
-    .map(({ brand, strings }) => ({
-      brand,
-      strings: [...strings.values()]
-        .map(({ name, gauges }) => ({
-          name,
-          gauges: [...gauges].sort((a, b) => gaugeValue(a) - gaugeValue(b)),
-        }))
-        .sort((a, b) => collator.compare(a.name, b.name)),
-    }))
-    .sort((a, b) => collator.compare(a.brand, b.brand));
+  return [...items.values()]
+    .map(({ gauges, ...rest }) => ({ ...rest, gauges: [...gauges].sort(byGauge) }))
+    .sort((a, b) => collator.compare(a.brand, b.brand) || collator.compare(a.name, b.name));
+}
+
+/** Valori disponibili per i filtri, ricavati dall'elenco. */
+export function stringFilters(items: StringItem[]): StringFilters {
+  const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
+  return {
+    brands: unique(items.map((i) => i.brand)),
+    types: unique(items.map((i) => i.type)).sort((a, b) => typeRank(a) - typeRank(b) || collator.compare(a, b)),
+    gauges: unique(items.flatMap((i) => i.gauges)).sort(byGauge),
+  };
 }

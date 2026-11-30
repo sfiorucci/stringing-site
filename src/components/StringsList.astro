@@ -1,0 +1,255 @@
+---
+// Listino corde: tabella compatta con filtri per marca, tipo e calibro.
+// Senza JavaScript si vede l'elenco completo; con JavaScript compaiono i filtri
+// e, senza filtri attivi, solo le prime righe con il pulsante "Mostra tutte".
+import { stringFilters, type StringItem } from '../lib/strings';
+
+interface Props {
+  items: StringItem[];
+}
+
+const { items } = Astro.props;
+const filters = stringFilters(items);
+const label = (n: number) => `${n} ${n === 1 ? 'corda' : 'corde'}`;
+---
+
+<div class="strings" data-strings>
+  <form class="filters" autocomplete="off" hidden>
+    <label>
+      <span>Marca</span>
+      <select name="brand">
+        <option value="">Tutte</option>
+        {filters.brands.map((v) => <option value={v}>{v}</option>)}
+      </select>
+    </label>
+    {filters.types.length > 0 && (
+      <label>
+        <span>Tipo</span>
+        <select name="type">
+          <option value="">Tutti</option>
+          {filters.types.map((v) => <option value={v}>{v}</option>)}
+        </select>
+      </label>
+    )}
+    <label>
+      <span>Calibro</span>
+      <select name="gauge">
+        <option value="">Tutti</option>
+        {filters.gauges.map((v) => <option value={v}>{v}</option>)}
+      </select>
+    </label>
+    <p class="status">
+      <span data-count aria-live="polite">{label(items.length)}</span>
+      <button type="reset" class="link" hidden>Azzera filtri</button>
+    </p>
+  </form>
+
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Corda</th><th>Marca</th><th>Tipo</th><th>Calibro</th></tr>
+      </thead>
+      <tbody>
+        {items.map((s) => (
+          <tr data-brand={s.brand} data-type={s.type ?? ''} data-gauges={s.gauges.join('|')}>
+            <td class="name">{s.name}</td>
+            <td class="brand">{s.brand}</td>
+            <td class="type">{s.type ?? '—'}</td>
+            <td class="gauge">{s.gauges.join(' · ') || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="empty" hidden>Nessuna corda con questi filtri.</p>
+  </div>
+
+  <button type="button" class="more" data-more hidden>Mostra tutte le corde</button>
+</div>
+
+<script>
+  const LIMIT = 8; // righe visibili senza filtri, prima di "Mostra tutte"
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-strings]')) {
+    const form = root.querySelector('form')!;
+    const selects = [...form.querySelectorAll('select')];
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')!;
+    const empty = root.querySelector<HTMLElement>('.empty')!;
+    const more = root.querySelector<HTMLButtonElement>('[data-more]')!;
+    let expanded = false;
+
+    type Filters = Record<string, string>;
+    const matches = (row: HTMLTableRowElement, f: Filters) =>
+      (!f.brand || row.dataset.brand === f.brand) &&
+      (!f.type || row.dataset.type === f.type) &&
+      (!f.gauge || (row.dataset.gauges ?? '').split('|').includes(f.gauge));
+
+    function update() {
+      const f: Filters = Object.fromEntries(selects.map((s) => [s.name, s.value]));
+      const active = selects.some((s) => s.value);
+
+      let matched = 0;
+      for (const row of rows) {
+        const ok = matches(row, f);
+        if (ok) matched++;
+        row.hidden = !ok || (!active && !expanded && matched > LIMIT);
+      }
+
+      // Disattiva le opzioni che, insieme agli altri filtri, non darebbero risultati.
+      for (const select of selects) {
+        for (const option of select.options) {
+          if (!option.value) continue;
+          const trial = { ...f, [select.name]: option.value };
+          option.disabled = !rows.some((row) => matches(row, trial));
+        }
+      }
+
+      for (const select of selects) select.classList.toggle('is-active', !!select.value);
+
+      count.textContent = `${matched} ${matched === 1 ? 'corda' : 'corde'}`;
+      reset.hidden = !active;
+      empty.hidden = matched > 0;
+      more.hidden = active || expanded || matched <= LIMIT;
+    }
+
+    form.addEventListener('change', update);
+    form.addEventListener('reset', () => setTimeout(update)); // dopo che il browser ha azzerato i campi
+    form.addEventListener('submit', (e) => e.preventDefault());
+    more.addEventListener('click', () => {
+      expanded = true;
+      update();
+    });
+
+    form.hidden = false;
+    update();
+  }
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+
+  .filters {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .filters label { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .filters select {
+    font: inherit; font-size: 0.95rem; font-weight: 400; color: var(--fg);
+    width: 11.5rem; padding: 0.55rem 2.2rem 0.55rem 0.85rem;
+    border: 1px solid var(--line); border-radius: 10px; background-color: var(--bg);
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235b616e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.85rem center;
+  }
+  .filters select:hover { border-color: #cfd3da; }
+  .filters select:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  /* Filtro attivo: bordo e sfondo terra rossa leggeri. */
+  .filters select.is-active {
+    border-color: var(--accent); background-color: #fbf1ed; color: var(--accent); font-weight: 600;
+  }
+
+  /*
+   * Menu a tendina personalizzati dove il browser lo permette (select "base-select",
+   * Chrome/Edge recenti). Altrove resta il menu nativo con la freccia disegnata sopra.
+   */
+  @supports (appearance: base-select) {
+    .filters select,
+    .filters ::picker(select) { appearance: base-select; }
+
+    .filters select {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      background-image: none; padding-right: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .filters select::picker-icon {
+      content: ''; width: 12px; height: 8px; flex: none;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
+      color: var(--muted);
+      transition: rotate 0.2s ease;
+    }
+    .filters select.is-active::picker-icon { color: var(--accent); }
+    .filters select:open::picker-icon { rotate: 180deg; }
+    .filters select:open { border-color: var(--fg); }
+
+    .filters ::picker(select) {
+      margin-top: 0.4rem; padding: 0.35rem; min-width: anchor-size(width);
+      background: var(--bg); color: var(--fg);
+      border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 12px 32px rgb(22 24 29 / 0.12), 0 2px 6px rgb(22 24 29 / 0.06);
+      opacity: 0; translate: 0 -4px;
+      transition: opacity 0.15s ease, translate 0.15s ease, overlay 0.15s allow-discrete, display 0.15s allow-discrete;
+    }
+    .filters select:open::picker(select) { opacity: 1; translate: 0 0; }
+    @starting-style {
+      .filters select:open::picker(select) { opacity: 0; translate: 0 -4px; }
+    }
+
+    .filters option {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.5rem 0.7rem; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 400; color: var(--fg); cursor: pointer;
+    }
+    .filters option:hover,
+    .filters option:focus-visible { background: var(--soft); outline: none; }
+    .filters option:checked { font-weight: 600; }
+    .filters option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+    .filters option:disabled { color: #b4b8c0; cursor: default; background: none; }
+  }
+  .status {
+    margin: 0 0 0 auto; padding-bottom: 0.55rem;
+    display: flex; gap: 1rem; align-items: baseline; font-size: 0.9rem; color: var(--muted);
+  }
+  .link {
+    font: inherit; color: var(--accent); background: none; border: 0; padding: 0;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+
+  .table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    background: var(--soft); padding: 0.75rem 1.25rem;
+  }
+  td { padding: 0.65rem 1.25rem; border-top: 1px solid var(--line); }
+  .name { font-weight: 600; }
+  .brand, .type { color: var(--muted); }
+  .gauge { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { margin: 0; padding: 1.25rem; color: var(--muted); text-align: center; }
+
+  .more {
+    display: block; margin: 1.25rem auto 0;
+    font: inherit; font-weight: 600; color: var(--fg); cursor: pointer;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+    padding: 0.65em 1.3em;
+  }
+  .more:hover { border-color: #cfd3da; }
+  .more:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+
+  @media (max-width: 600px) {
+    .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 0.5rem; }
+    .filters select {
+      min-width: 0; width: 100%; font-size: 0.9rem;
+      padding: 0.5rem 1.6rem 0.5rem 0.6rem; background-position: right 0.55rem center;
+      text-overflow: ellipsis;
+    }
+    @supports (appearance: base-select) {
+      .filters select { padding-right: 0.6rem; }
+      .filters option { font-size: 0.9rem; }
+    }
+    .status { grid-column: 1 / -1; margin: 0; padding: 0; }
+
+    thead { display: none; }
+    tr {
+      display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem;
+      padding: 0.7rem 1rem; border-top: 1px solid var(--line);
+    }
+    tbody tr:first-child { border-top: 0; }
+    td { padding: 0; border: 0; }
+    .brand { grid-row: 2; font-size: 0.9rem; }
+    .type { grid-row: 2; font-size: 0.9rem; text-align: right; }
+    .gauge { grid-row: 1; grid-column: 2; text-align: right; }
+  }
+</style>
