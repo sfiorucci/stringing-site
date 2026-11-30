@@ -12,7 +12,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 - **Come funziona**, in tre passi
 - **Zona servita**: consegna e ritiro sempre a Pistoia
 - **Domande frequenti** (accordion)
-- **CTA finale** verso WhatsApp, con il modulo di contatto via email come alternativa ("Oppure scrivimi un'email")
+- **CTA finale** verso WhatsApp, con il modulo di contatto via email come alternativa ("Oppure mandami un'email")
 
 ## Stack
 
@@ -121,7 +121,7 @@ Non crea tabelle né viste, quindi non interferisce con le migrazioni Prisma del
 
 ### Modulo di contatto
 
-Sotto il pulsante WhatsApp, il pulsante secondario "Oppure scrivimi un'email" apre un modulo con nome, email e messaggio (`src/components/ContactForm.astro`). L'invio va a `/api/contact` (`worker/index.js`), che:
+Sotto il pulsante WhatsApp, il pulsante secondario "Oppure mandami un'email" apre un modulo con nome, email e messaggio (`src/components/ContactForm.astro`). L'invio va a `/api/contact` (`worker/index.js`), che:
 
 1. controlla i campi (`worker/contact.js`) e scarta in silenzio chi compila il campo trappola nascosto;
 2. verifica il token di [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), caricato solo all'apertura del modulo e visibile solo se serve un clic;
