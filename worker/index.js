@@ -57,13 +57,17 @@ const json = (body, status = 200) =>
 
 /** Verifica il token di Cloudflare Turnstile (controllo anti-bot del modulo). */
 async function turnstileOk(token, secret) {
-  if (typeof token !== 'string' || !token || !secret) return false;
+  if (typeof token !== 'string' || !token || !secret) {
+    console.warn('Turnstile: token mancante');
+    return false;
+  }
   const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'POST',
     body: new URLSearchParams({ secret, response: token }),
   });
   if (!res.ok) return false;
   const data = await res.json();
+  if (data.success !== true) console.warn('Turnstile: verifica non riuscita', data['error-codes']);
   return data.success === true;
 }
 
