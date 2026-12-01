@@ -63,7 +63,7 @@ npm run check                # controllo tipi ed errori (astro check)
 npm test                     # test unitari (Vitest)
 npm run deploy               # build + pubblicazione su Cloudflare (serve `npx wrangler login`)
 npm run icons                # rigenera favicon.ico e apple-touch-icon.png dopo aver modificato public/favicon.svg
-npm run stats                # visite e clic su WhatsApp degli ultimi 30 giorni (--local per i dati di wrangler dev)
+npm run stats                # visite, clic su WhatsApp ed email degli ultimi 30 giorni (--local per i dati di wrangler dev)
 ```
 
 ### Controlli automatici
@@ -127,7 +127,7 @@ Sotto il pulsante WhatsApp, il pulsante secondario "Oppure mandami un'email" apr
 2. verifica il token di [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), caricato solo all'apertura del modulo e visibile solo se serve un clic;
 3. invia l'email con il binding `send_email` di **Cloudflare Email Routing**, da `modulo@incordaturapistoia.it` al destinatario `CONTACT_TO`, con *Rispondi a* impostato sull'indirizzo di chi scrive.
 
-Gli invii riusciti vengono contati nelle statistiche come clic `email-form`. Il messaggio non viene salvato da nessuna parte: esiste solo nell'email.
+Gli invii riusciti vengono contati nelle statistiche come clic `email-form` (colonna `email` di `npm run stats`). Il messaggio non viene salvato da nessuna parte: esiste solo nell'email.
 
 Configurazione (una volta):
 

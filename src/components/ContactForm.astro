@@ -1,6 +1,6 @@
 ---
 // Modulo di contatto via email, alternativa a WhatsApp. Chiuso di default: si apre con
-// "Preferisci l'email?". Invia a /api/contact (worker/index.js), che verifica Turnstile
+// "Oppure mandami un'email". Invia a /api/contact (worker/index.js), che verifica Turnstile
 // e mi inoltra il messaggio con Cloudflare Email Routing.
 import { turnstileSiteKey } from '../data/site';
 ---
@@ -213,11 +213,10 @@ import { turnstileSiteKey } from '../data/site';
   .send:disabled { opacity: 0.6; cursor: wait; transform: none; }
   .send:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 
-  .status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  .status { margin: 0; font-size: 0.9rem; color: var(--muted); text-align: center; }
   .status[data-state='error'] { color: var(--accent); }
   .status:empty { display: none; }
   .privacy { margin: 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
-  .status { text-align: center; }
 
   .sent { text-align: center; gap: 0.25rem; }
   .sent-title { margin: 0; font-weight: 700; font-size: 1.1rem; }

@@ -57,7 +57,7 @@ const json = (body, status = 200) =>
 
 /** Verifica il token di Cloudflare Turnstile (controllo anti-bot del modulo). */
 async function turnstileOk(token, secret) {
-  if (typeof token !== 'string' || !token || !secret) {
+  if (typeof token !== 'string' || !token) {
     console.warn('Turnstile: token mancante');
     return false;
   }
@@ -118,17 +118,13 @@ async function sendContact(request, env) {
   return json({ ok: true });
 }
 
+const ROUTES = { '/api/event': recordEvent, '/api/contact': sendContact };
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (pathname === '/api/event') {
-      if (request.method !== 'POST') return new Response(null, { status: 405 });
-      return recordEvent(request, env);
-    }
-    if (pathname === '/api/contact') {
-      if (request.method !== 'POST') return new Response(null, { status: 405 });
-      return sendContact(request, env);
-    }
-    return env.ASSETS.fetch(request);
+    const handler = ROUTES[new URL(request.url).pathname];
+    if (!handler) return env.ASSETS.fetch(request);
+    if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+    return handler(request, env);
   },
 };

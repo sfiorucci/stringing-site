@@ -5,7 +5,6 @@ export const site = {
   title: 'Incordatura racchette da tennis a Pistoia',
   description:
     'Incordatura racchette da tennis a Pistoia, Prato e Valdinievole. Manodopera 5 €, tutto compreso 15 €, riconsegna in 48 ore. Scrivimi su WhatsApp.',
-  // TODO: confermare il nome da mostrare sul sito.
   ownerName: 'Simone',
   city: 'Pistoia',
 };
@@ -19,8 +18,7 @@ export const whatsappNumber: string = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ??
 export const turnstileSiteKey: string =
   import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
 
-export const whatsappMessage =
-  'Ciao! Vorrei incordare una racchetta da tennis. ';
+export const whatsappMessage = 'Ciao! Vorrei incordare una racchetta da tennis. ';
 
 export function whatsappLink(message = whatsappMessage): string {
   const text = encodeURIComponent(message);

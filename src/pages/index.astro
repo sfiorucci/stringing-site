@@ -198,7 +198,8 @@ const jsonLd = {
 </Base>
 
 <script>
-  // Misurazione anonima: una visita al caricamento e un evento a ogni clic su WhatsApp.
+  // Misurazione anonima: una visita al caricamento, un evento a ogni clic su WhatsApp e uno
+  // per ogni email inviata dal modulo.
   // Niente cookie né dati personali; i dati finiscono nel database D1 (vedi worker/index.js).
   // Per escludere le proprie visite: aprire il sito una volta con ?notrack (?track per riattivare).
   const params = new URLSearchParams(location.search);
@@ -229,7 +230,7 @@ const jsonLd = {
 </script>
 
 <style>
-  .hero { padding: 7rem 0 6rem; }
+  .hero { padding: 7rem 0 6rem; background: var(--soft); }
   .eyebrow {
     color: var(--accent); font-weight: 600; font-size: 0.85rem;
     letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1.2rem;
@@ -245,7 +246,6 @@ const jsonLd = {
 
   section h2 { margin-bottom: 2.2rem; }
 
-  .hero { background: var(--soft); }
   .facts {
     list-style: none; padding: 0; margin: 3rem 0 0; max-width: 36rem;
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;

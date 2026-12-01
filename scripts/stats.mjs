@@ -1,4 +1,4 @@
-// Mostra visite e clic su WhatsApp degli ultimi 30 giorni, letti dal database D1.
+// Mostra visite, clic su WhatsApp ed email inviate negli ultimi 30 giorni, letti dal database D1.
 // Uso: npm run stats            (dati di produzione)
 //      npm run stats -- --local (dati di `wrangler dev`)
 import { execFileSync } from 'node:child_process';
