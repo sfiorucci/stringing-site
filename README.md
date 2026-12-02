@@ -30,7 +30,7 @@ L'obiettivo è farsi trovare su Google con ricerche locali ("incordatura racchet
 
 ```text
 src/
-├── data/site.ts             # prezzi, zone, FAQ, testi principali e link WhatsApp
+├── data/site.ts             # prezzi, zone, FAQ, testi principali, link WhatsApp e scheda Google
 ├── data/strings.ts          # carica il listino corde da Neon (build)
 ├── lib/strings.ts           # logica del listino: filtri, duplicati, ordinamento (+ strings.test.ts)
 ├── assets/avatar.jpg        # foto profilo (ottimizzata in WebP da astro:assets)
@@ -165,7 +165,7 @@ Per ogni evento si salvano solo data e ora, la provenienza (`utm_source`, `googl
 - [x] Acquisto e collegamento del dominio `incordaturapistoia.it`
 - [x] Deploy automatico a ogni push su `main`
 - [x] Google Search Console: dominio verificato (record TXT su Cloudflare), sitemap inviata
-- [ ] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico): creata, in attesa di verifica
+- [x] Scheda Google Business (attività che serve un'area, senza indirizzo pubblico): verificata, collegata dal footer e dai dati strutturati (`sameAs`)
 - [x] Listino corde (marca, corda, calibro) letto in sola lettura dal database Neon al momento della build
 - [x] Modulo di contatto via email come alternativa a WhatsApp (Email Routing + Turnstile)
 - [x] Foto profilo nell'hero

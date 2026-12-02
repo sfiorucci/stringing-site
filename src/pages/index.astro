@@ -5,7 +5,7 @@ import StringsList from '../components/StringsList.astro';
 import ContactForm from '../components/ContactForm.astro';
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.jpg';
-import { site, prices, express, areas, faqs, whatsappLink } from '../data/site';
+import { site, prices, express, areas, faqs, google, whatsappLink } from '../data/site';
 import { loadStrings } from '../data/strings';
 
 const wa = whatsappLink();
@@ -21,6 +21,7 @@ const jsonLd = {
       description: site.description,
       url: site.url,
       priceRange: '€',
+      sameAs: [google.profile],
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Pistoia',
@@ -193,6 +194,10 @@ const jsonLd = {
       <p class="muted small footer-text">
         <span>© {new Date().getFullYear()} incordaturapistoia.it</span><span class="footer-sep" aria-hidden="true"> · </span><span>Incordatura racchette da tennis a Pistoia</span>
       </p>
+      <nav class="footer-nav" aria-label="Link utili">
+        <a href={google.profile} target="_blank" rel="noopener">Scheda Google</a>
+        <a href={google.review} target="_blank" rel="noopener">Lascia una recensione</a>
+      </nav>
     </div>
   </footer>
 </Base>
@@ -361,9 +366,15 @@ const jsonLd = {
   .footer-inner { display: flex; align-items: center; gap: 0.75rem; }
   .footer-inner .small { margin: 0; }
   .footer-logo { flex: none; border-radius: 7px; }
+  .footer-nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.875rem; }
+  .footer-nav a { color: var(--muted); text-underline-offset: 3px; }
+  .footer-nav a:hover { color: var(--fg); }
   @media (max-width: 600px) {
     /* Su mobile niente separatore: la seconda parte va a capo. */
     .footer-sep { display: none; }
     .footer-text span:last-child { display: block; }
+    /* I link vanno sotto il testo, allineati a esso. */
+    .footer-inner { flex-wrap: wrap; row-gap: 0.5rem; }
+    .footer-nav { flex-basis: 100%; margin-left: calc(28px + 0.75rem); }
   }
 </style>

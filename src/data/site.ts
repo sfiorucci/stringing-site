@@ -18,6 +18,12 @@ export const whatsappNumber: string = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ??
 export const turnstileSiteKey: string =
   import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
 
+// Scheda Google Business: link pubblico al profilo e link diretto per lasciare una recensione.
+export const google = {
+  profile: 'https://share.google/Q69YQx8dsxFiPPXMj',
+  review: 'https://g.page/r/CVGgC3M32xXdEBM/review',
+};
+
 export const whatsappMessage = 'Ciao! Vorrei incordare una racchetta da tennis. ';
 
 export function whatsappLink(message = whatsappMessage): string {
