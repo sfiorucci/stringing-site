@@ -37,6 +37,7 @@ src/
 ├── components/InfoBox.astro # box "icona + testo" (riconsegna, zone servite)
 ├── components/StringsList.astro # tabella del listino corde con i filtri
 ├── components/ContactForm.astro # modulo di contatto via email
+├── components/WhatsAppIcon.astro # logo WhatsApp dei pulsanti
 ├── layouts/Base.astro       # <head>, meta SEO, stili globali
 └── pages/index.astro        # la landing page
 public/                      # favicon (svg/ico), apple-touch-icon, robots.txt
